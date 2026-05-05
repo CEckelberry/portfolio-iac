@@ -1,0 +1,28 @@
+# Terraform
+**/.terraform/
+**/.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfvars          # local overrides; commit *.tfvars.example only
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
+*.swp
