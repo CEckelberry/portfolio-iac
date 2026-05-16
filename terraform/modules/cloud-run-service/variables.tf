@@ -60,7 +60,7 @@ variable "secret_env_vars" {
 
 variable "health_check_path" {
   type    = string
-  default = "/healthz"
+  default = "/"
 }
 
 variable "service_account_email" {

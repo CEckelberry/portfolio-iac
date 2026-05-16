@@ -66,7 +66,7 @@ module "web" {
   min_instances = 0
   max_instances = 3
 
-  health_check_path     = "/healthz"
+  health_check_path     = "/"
   service_account_email = google_service_account.web.email
   allow_unauthenticated = true
 
@@ -91,20 +91,13 @@ module "api" {
   min_instances = 0
   max_instances = 3
 
-  health_check_path     = "/healthz"
+  health_check_path     = "/api/health"
   service_account_email = google_service_account.api.email
   allow_unauthenticated = true
 
   env_vars = {
-    ENVIRONMENT = "production"
+    ENVIRONMENT = "staging"
     DOMAIN      = var.domain
-  }
-
-  secret_env_vars = {
-    DATABASE_URL = {
-      secret  = "portfolio-database-url"
-      version = "latest"
-    }
   }
 }
 
