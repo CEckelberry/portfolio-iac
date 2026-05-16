@@ -15,6 +15,7 @@ permissions:
 env:
   TF_VERSION: "1.9.8"
   WORKING_DIR: terraform
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   plan:
