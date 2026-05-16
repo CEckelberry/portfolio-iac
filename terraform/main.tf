@@ -74,6 +74,7 @@ module "web" {
 
   env_vars = {
     PUBLIC_API_BASE_URL = "https://api.${var.domain}"
+    API_URL             = "https://api.${var.domain}"
     NODE_ENV            = "production"
   }
 }
