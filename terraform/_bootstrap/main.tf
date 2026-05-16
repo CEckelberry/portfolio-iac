@@ -42,6 +42,7 @@ locals {
     "container.googleapis.com",
     "monitoring.googleapis.com",
     "logging.googleapis.com",
+    "billingbudgets.googleapis.com",
   ]
 }
 

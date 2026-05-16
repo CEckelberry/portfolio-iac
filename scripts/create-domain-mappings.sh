@@ -13,6 +13,7 @@ gcloud run domain-mappings create \
   --service portfolio-web \
   --domain cole-eckelberry.com \
   --project "$PROJECT" \
+  --platform managed \
   --region "$REGION"
 
 echo ""
@@ -21,12 +22,14 @@ gcloud run domain-mappings create \
   --service portfolio-api \
   --domain api.cole-eckelberry.com \
   --project "$PROJECT" \
+  --platform managed \
   --region "$REGION"
 
 echo ""
 echo "==> Current domain mapping status:"
 gcloud run domain-mappings list \
   --project "$PROJECT" \
+  --platform managed \
   --region "$REGION"
 
 echo ""

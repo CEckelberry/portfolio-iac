@@ -15,8 +15,10 @@ terraform {
 }
 
 provider "google" {
-  project = var.project_id
-  region  = var.region
+  project               = var.project_id
+  region                = var.region
+  user_project_override = true
+  billing_project       = var.project_id
 }
 
 # ── Artifact Registry ────────────────────────────────────────────────────────
@@ -146,4 +148,102 @@ module "dns" {
   # GCP provides the CNAME target in the output.
   cloud_run_cname     = var.web_cname_target
   api_cloud_run_cname = var.api_cname_target
+}
+
+# Google domain ownership verification — required before Cloud Run domain mappings.
+resource "google_dns_record_set" "google_site_verification" {
+  project      = var.project_id
+  managed_zone = module.dns.zone_name
+  name         = "${var.domain}."
+  type         = "TXT"
+  ttl          = 300
+  rrdatas      = ["\"google-site-verification=7AGf-WoAKUZO5_JzkEA4gGxisjrjvdCG5rlXQYDMIyo\""]
+}
+
+# ── DNS records from Cloud Run domain mappings ───────────────────────────────
+
+resource "google_dns_record_set" "root_a" {
+  project      = var.project_id
+  managed_zone = module.dns.zone_name
+  name         = "${var.domain}."
+  type         = "A"
+  ttl          = 300
+  rrdatas = [
+    "216.239.32.21",
+    "216.239.34.21",
+    "216.239.36.21",
+    "216.239.38.21",
+  ]
+}
+
+resource "google_dns_record_set" "root_aaaa" {
+  project      = var.project_id
+  managed_zone = module.dns.zone_name
+  name         = "${var.domain}."
+  type         = "AAAA"
+  ttl          = 300
+  rrdatas = [
+    "2001:4860:4802:32::15",
+    "2001:4860:4802:34::15",
+    "2001:4860:4802:36::15",
+    "2001:4860:4802:38::15",
+  ]
+}
+
+resource "google_dns_record_set" "api_cname" {
+  project      = var.project_id
+  managed_zone = module.dns.zone_name
+  name         = "api.${var.domain}."
+  type         = "CNAME"
+  ttl          = 300
+  rrdatas      = ["ghs.googlehosted.com."]
+}
+
+# ── Billing budget ───────────────────────────────────────────────────────────
+
+resource "google_monitoring_notification_channel" "email" {
+  project      = var.project_id
+  display_name = "Cole Email"
+  type         = "email"
+  labels = {
+    email_address = "cole.eckelberry@gmail.com"
+  }
+}
+
+resource "google_billing_budget" "monthly" {
+  billing_account = "01D7AF-A6A7EA-9B1DF6"
+  display_name    = "Portfolio — $50/month"
+
+  budget_filter {
+    projects = ["projects/651289856798"]
+  }
+
+  amount {
+    specified_amount {
+      currency_code = "USD"
+      units         = "50"
+    }
+  }
+
+  threshold_rules {
+    threshold_percent = 0.5
+    spend_basis       = "CURRENT_SPEND"
+  }
+
+  threshold_rules {
+    threshold_percent = 0.9
+    spend_basis       = "CURRENT_SPEND"
+  }
+
+  threshold_rules {
+    threshold_percent = 1.0
+    spend_basis       = "CURRENT_SPEND"
+  }
+
+  all_updates_rule {
+    monitoring_notification_channels = [
+      google_monitoring_notification_channel.email.id,
+    ]
+    disable_default_iam_recipients = false
+  }
 }
