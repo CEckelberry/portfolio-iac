@@ -73,3 +73,9 @@ variable "allow_unauthenticated" {
   default     = true
   description = "Allow public (unauthenticated) invocations"
 }
+
+variable "cloud_sql_connection_name" {
+  type        = string
+  description = "Cloud SQL connection name for Auth Proxy (project:region:instance). Empty = no Cloud SQL."
+  default     = ""
+}

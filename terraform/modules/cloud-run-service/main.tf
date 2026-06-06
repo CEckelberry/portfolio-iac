@@ -6,6 +6,10 @@ resource "google_cloud_run_v2_service" "this" {
   deletion_protection = false
 
   template {
+    annotations = var.cloud_sql_connection_name != "" ? {
+      "run.googleapis.com/cloudsql-instances" = var.cloud_sql_connection_name
+    } : {}
+
     containers {
       image = var.image
 
