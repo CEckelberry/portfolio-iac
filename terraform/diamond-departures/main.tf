@@ -88,3 +88,62 @@ resource "google_secret_manager_secret_iam_member" "web_accessor" {
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${google_service_account.web.email}"
 }
+
+# ── Cloud Run: API (FastAPI) ──────────────────────────────────────────────────
+
+module "api" {
+  source = "../modules/cloud-run-service"
+
+  project_id                = var.project_id
+  location                  = var.region
+  name                      = "dd-api"
+  image                     = "${var.registry_url}/diamond-departures/api:${var.dd_api_image_tag}"
+  port                      = 8080
+  memory                    = "512Mi"
+  cpu                       = "1000m"
+  min_instances             = 0
+  max_instances             = 3
+  health_check_path         = "/api/health"
+  service_account_email     = google_service_account.api.email
+  allow_unauthenticated     = true
+  cloud_sql_connection_name = var.portfolio_db_connection_name
+
+  secret_env_vars = {
+    SUPABASE_JWT_SECRET  = { secret = google_secret_manager_secret.api["dd-supabase-jwt-secret"].secret_id, version = "latest" }
+    CREEM_API_KEY        = { secret = google_secret_manager_secret.api["dd-creem-api-key"].secret_id, version = "latest" }
+    CREEM_WEBHOOK_SECRET = { secret = google_secret_manager_secret.api["dd-creem-webhook-secret"].secret_id, version = "latest" }
+    CREEM_PRODUCT_ID     = { secret = google_secret_manager_secret.api["dd-creem-product-id"].secret_id, version = "latest" }
+    RESEND_API_KEY       = { secret = google_secret_manager_secret.api["dd-resend-api-key"].secret_id, version = "latest" }
+    PUBLIC_URL           = { secret = google_secret_manager_secret.api["dd-public-url"].secret_id, version = "latest" }
+    DATABASE_URL         = { secret = google_secret_manager_secret.api["dd-database-url"].secret_id, version = "latest" }
+  }
+}
+
+# ── Cloud Run: Web (SvelteKit) ────────────────────────────────────────────────
+
+module "web" {
+  source = "../modules/cloud-run-service"
+
+  project_id            = var.project_id
+  location              = var.region
+  name                  = "dd-web"
+  image                 = "${var.registry_url}/diamond-departures/web:${var.dd_web_image_tag}"
+  port                  = 3000
+  memory                = "256Mi"
+  cpu                   = "1000m"
+  min_instances         = 0
+  max_instances         = 3
+  health_check_path     = "/"
+  service_account_email = google_service_account.web.email
+  allow_unauthenticated = true
+
+  env_vars = {
+    API_URL  = "https://api.diamond-departures.com"
+    NODE_ENV = "production"
+  }
+
+  secret_env_vars = {
+    PUBLIC_SUPABASE_URL      = { secret = google_secret_manager_secret.web["dd-public-supabase-url"].secret_id, version = "latest" }
+    PUBLIC_SUPABASE_ANON_KEY = { secret = google_secret_manager_secret.web["dd-public-supabase-anon-key"].secret_id, version = "latest" }
+  }
+}
