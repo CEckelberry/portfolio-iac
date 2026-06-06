@@ -178,3 +178,52 @@ resource "google_service_account_iam_member" "deployer_impersonate_api" {
   role               = "roles/iam.serviceAccountUser"
   member             = "serviceAccount:${module.dd_deployer.service_account_email}"
 }
+
+# ── DNS ───────────────────────────────────────────────────────────────────────
+
+module "dd_dns" {
+  source      = "../modules/dns-zone"
+  project_id  = var.project_id
+  zone_name   = "diamond-departures-com"
+  domain      = "diamond-departures.com"
+  description = "diamond-departures.com — managed by Terraform"
+}
+
+# Cloud Run domain mappings for apex domains require A/AAAA records.
+# These are GCP's fixed Cloud Run serving IPs (same set used for cole-eckelberry.com).
+resource "google_dns_record_set" "root_a" {
+  project      = var.project_id
+  managed_zone = module.dd_dns.zone_name
+  name         = "diamond-departures.com."
+  type         = "A"
+  ttl          = 300
+  rrdatas = [
+    "216.239.32.21",
+    "216.239.34.21",
+    "216.239.36.21",
+    "216.239.38.21",
+  ]
+}
+
+resource "google_dns_record_set" "root_aaaa" {
+  project      = var.project_id
+  managed_zone = module.dd_dns.zone_name
+  name         = "diamond-departures.com."
+  type         = "AAAA"
+  ttl          = 300
+  rrdatas = [
+    "2001:4860:4802:32::15",
+    "2001:4860:4802:34::15",
+    "2001:4860:4802:36::15",
+    "2001:4860:4802:38::15",
+  ]
+}
+
+resource "google_dns_record_set" "api_cname" {
+  project      = var.project_id
+  managed_zone = module.dd_dns.zone_name
+  name         = "api.diamond-departures.com."
+  type         = "CNAME"
+  ttl          = 300
+  rrdatas      = ["ghs.googlehosted.com."]
+}
