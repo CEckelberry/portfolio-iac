@@ -34,15 +34,3 @@ variable "dd_api_image_tag" {
   type    = string
   default = "latest"
 }
-
-variable "web_cname_target" {
-  type        = string
-  default     = ""
-  description = "CNAME target for diamond-departures.com root (from Cloud Run domain mapping). Set after first apply."
-}
-
-variable "api_cname_target" {
-  type        = string
-  default     = ""
-  description = "CNAME target for api.diamond-departures.com (from Cloud Run domain mapping). Set after first apply."
-}
