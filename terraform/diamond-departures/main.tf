@@ -147,3 +147,34 @@ module "web" {
     PUBLIC_SUPABASE_ANON_KEY = { secret = google_secret_manager_secret.web["dd-public-supabase-anon-key"].secret_id, version = "latest" }
   }
 }
+
+# ── Workload Identity (GitHub Actions CI/CD) ─────────────────────────────────
+
+module "dd_deployer" {
+  source = "../modules/workload-identity"
+
+  project_id         = var.project_id
+  service_account_id = "dd-deployer"
+  display_name       = "diamond-departures-deployer (GitHub Actions)"
+  github_repo        = "CEckelberry/diamond-departures"
+  wif_pool_name      = var.wif_pool_name
+
+  roles = [
+    "roles/run.developer",
+    "roles/artifactregistry.writer",
+    "roles/iam.serviceAccountUser",
+  ]
+}
+
+# Deployer must be able to act as the Cloud Run service accounts during deploy.
+resource "google_service_account_iam_member" "deployer_impersonate_web" {
+  service_account_id = google_service_account.web.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${module.dd_deployer.service_account_email}"
+}
+
+resource "google_service_account_iam_member" "deployer_impersonate_api" {
+  service_account_id = google_service_account.api.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${module.dd_deployer.service_account_email}"
+}
