@@ -58,13 +58,13 @@ resource "google_project_iam_member" "api_secret_accessor" {
 module "web" {
   source = "./modules/cloud-run-service"
 
-  project_id  = var.project_id
-  location    = var.region
-  name        = "portfolio-web"
-  image       = "${module.registry.registry_url}/web:${var.web_image_tag}"
-  port        = 3000
-  memory      = "256Mi"
-  cpu         = "1000m"
+  project_id    = var.project_id
+  location      = var.region
+  name          = "portfolio-web"
+  image         = "${module.registry.registry_url}/web:${var.web_image_tag}"
+  port          = 3000
+  memory        = "256Mi"
+  cpu           = "1000m"
   min_instances = 0
   max_instances = 3
 
@@ -84,13 +84,13 @@ module "web" {
 module "api" {
   source = "./modules/cloud-run-service"
 
-  project_id  = var.project_id
-  location    = var.region
-  name        = "portfolio-api"
-  image       = "${module.registry.registry_url}/api:${var.api_image_tag}"
-  port        = 8080
-  memory      = "256Mi"
-  cpu         = "1000m"
+  project_id    = var.project_id
+  location      = var.region
+  name          = "portfolio-api"
+  image         = "${module.registry.registry_url}/api:${var.api_image_tag}"
+  port          = 8080
+  memory        = "256Mi"
+  cpu           = "1000m"
   min_instances = 0
   max_instances = 3
 
@@ -247,4 +247,42 @@ resource "google_billing_budget" "monthly" {
     ]
     disable_default_iam_recipients = false
   }
+}
+
+# ── Shared Postgres instance ──────────────────────────────────────────────────
+
+module "portfolio_db" {
+  source     = "./modules/cloud-sql"
+  project_id = var.project_id
+  region     = var.region
+  name       = "portfolio-db"
+  tier       = "db-f1-micro"
+}
+
+# Diamond Departures database + user
+resource "google_sql_database" "diamond_departures" {
+  project  = var.project_id
+  instance = module.portfolio_db.instance_name
+  name     = "diamond_departures"
+}
+
+resource "google_sql_user" "diamond_departures" {
+  project  = var.project_id
+  instance = module.portfolio_db.instance_name
+  name     = "dd"
+  password = var.dd_db_password
+}
+
+# Backend Bakeoff database + user (stub — wired up in the bakeoff workspace)
+resource "google_sql_database" "bakeoff" {
+  project  = var.project_id
+  instance = module.portfolio_db.instance_name
+  name     = "bakeoff"
+}
+
+resource "google_sql_user" "bakeoff" {
+  project  = var.project_id
+  instance = module.portfolio_db.instance_name
+  name     = "bakeoff"
+  password = var.bakeoff_db_password
 }

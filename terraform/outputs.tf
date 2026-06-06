@@ -27,3 +27,8 @@ output "wif_provider_name" {
   description = "Set as GCP_WORKLOAD_IDENTITY_PROVIDER secret in cole-resume-website repo"
   value       = "projects/651289856798/locations/global/workloadIdentityPools/github-pool/providers/github-provider"
 }
+
+output "portfolio_db_connection_name" {
+  description = "Pass into diamond-departures and bakeoff workspaces as var.portfolio_db_connection_name"
+  value       = module.portfolio_db.connection_name
+}
