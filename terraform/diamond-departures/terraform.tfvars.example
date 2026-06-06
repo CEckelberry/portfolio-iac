@@ -1,0 +1,5 @@
+# Copy to terraform.tfvars and fill in values.
+# Get portfolio_db_connection_name from:
+#   terraform -chdir=../terraform output portfolio_db_connection_name
+
+portfolio_db_connection_name = "exalted-kit-496514-s1:us-west1:portfolio-db"
