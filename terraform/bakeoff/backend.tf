@@ -10,10 +10,6 @@ terraform {
       source  = "hashicorp/helm"
       version = "~> 2.0"
     }
-    kubernetes = {
-      source  = "hashicorp/kubernetes"
-      version = "~> 2.0"
-    }
   }
 
   backend "gcs" {
@@ -39,8 +35,3 @@ provider "helm" {
   }
 }
 
-provider "kubernetes" {
-  host                   = "https://${module.cluster.cluster_endpoint}"
-  token                  = data.google_client_config.default.access_token
-  cluster_ca_certificate = base64decode(module.cluster.cluster_ca_certificate)
-}

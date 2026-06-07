@@ -57,39 +57,6 @@ resource "helm_release" "argocd" {
   depends_on = [module.cluster]
 }
 
-# ── Argo CD Application CRD ───────────────────────────────────────────────────
-
-resource "kubernetes_manifest" "bakeoff_app" {
-  manifest = {
-    apiVersion = "argoproj.io/v1alpha1"
-    kind       = "Application"
-    metadata = {
-      name      = "bakeoff"
-      namespace = "argocd"
-    }
-    spec = {
-      project = "default"
-      source = {
-        repoURL        = "https://github.com/CEckelberry/backend-bakeoff"
-        targetRevision = "HEAD"
-        path           = "infra/k8s"
-      }
-      destination = {
-        server    = "https://kubernetes.default.svc"
-        namespace = "bakeoff"
-      }
-      syncPolicy = {
-        automated = {
-          prune    = true
-          selfHeal = true
-        }
-      }
-    }
-  }
-
-  depends_on = [helm_release.argocd]
-}
-
 # ── Workload Identity (GitHub Actions) ───────────────────────────────────────
 
 module "bakeoff_deployer" {
