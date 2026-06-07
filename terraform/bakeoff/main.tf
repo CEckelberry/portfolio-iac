@@ -28,10 +28,13 @@ resource "google_project_iam_member" "workload_cloudsql" {
 }
 
 # Allow GKE pods in the bakeoff namespace to impersonate this SA via Workload Identity.
+# depends_on cluster: the *.svc.id.goog pool is provisioned async after cluster creation.
 resource "google_service_account_iam_member" "workload_wi" {
   service_account_id = google_service_account.workload.name
   role               = "roles/iam.workloadIdentityUser"
   member             = "serviceAccount:${var.project_id}.svc.id.goog[bakeoff/bakeoff-workload]"
+
+  depends_on = [module.cluster]
 }
 
 # ── Argo CD (Helm) ────────────────────────────────────────────────────────────
