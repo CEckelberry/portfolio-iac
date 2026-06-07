@@ -27,6 +27,17 @@ resource "google_project_iam_member" "workload_cloudsql" {
   member  = "serviceAccount:${google_service_account.workload.email}"
 }
 
+# Grant cloudsql.client directly to the GKE WI pool identity.
+# In newer GKE, pods receive WI pool tokens (not impersonated GCP SA tokens),
+# so the resource must be granted to the pool identity directly.
+resource "google_project_iam_member" "workload_cloudsql_wi" {
+  project = var.project_id
+  role    = "roles/cloudsql.client"
+  member  = "serviceAccount:${var.project_id}.svc.id.goog[bakeoff/bakeoff-workload]"
+
+  depends_on = [module.cluster]
+}
+
 # Allow GKE pods in the bakeoff namespace to impersonate this SA via Workload Identity.
 # depends_on cluster: the *.svc.id.goog pool is provisioned async after cluster creation.
 resource "google_service_account_iam_member" "workload_wi" {
