@@ -9,6 +9,8 @@ spec:
     repoURL: https://github.com/CEckelberry/backend-bakeoff
     targetRevision: HEAD
     path: infra/k8s
+    directory:
+      recurse: true
   destination:
     server: https://kubernetes.default.svc
     namespace: bakeoff
