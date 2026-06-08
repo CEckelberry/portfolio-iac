@@ -9,7 +9,7 @@ module "cluster" {
   project_id   = var.project_id
   zone         = "${var.region}-a"
   cluster_name = "bakeoff"
-  machine_type = "e2-small"
+  machine_type = "e2-medium"
   node_count   = 2
 }
 
