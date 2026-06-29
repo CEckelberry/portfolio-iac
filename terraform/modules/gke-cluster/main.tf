@@ -42,7 +42,7 @@ resource "google_container_node_pool" "spot" {
   node_count = 2
 
   node_config {
-    machine_type = "e2-medium"
+    machine_type = "e2-standard-2"
     spot         = true
 
     workload_metadata_config {
