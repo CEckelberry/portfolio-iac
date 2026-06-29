@@ -14,8 +14,3 @@ variable "wif_pool_name" {
   default     = "projects/651289856798/locations/global/workloadIdentityPools/github-pool"
 }
 
-variable "argocd_lb_ip" {
-  type        = string
-  description = "Argo CD LoadBalancer IP — set after first apply once assigned"
-  default     = ""
-}
