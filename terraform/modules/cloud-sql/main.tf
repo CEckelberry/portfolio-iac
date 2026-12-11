@@ -18,8 +18,26 @@ resource "google_sql_database_instance" "this" {
     tier = var.tier
 
     backup_configuration {
-      enabled    = true
-      start_time = "03:00"
+      enabled                        = true
+      start_time                     = "03:00"
+      point_in_time_recovery_enabled = var.point_in_time_recovery
+      transaction_log_retention_days = var.point_in_time_recovery ? 7 : null
+
+      dynamic "backup_retention_settings" {
+        for_each = var.retained_backups == null ? [] : [1]
+        content {
+          retained_backups = var.retained_backups
+        }
+      }
+    }
+
+    dynamic "insights_config" {
+      for_each = var.query_insights ? [1] : []
+      content {
+        query_insights_enabled  = true
+        record_application_tags = true
+        record_client_address   = false
+      }
     }
 
     ip_configuration {

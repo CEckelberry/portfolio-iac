@@ -256,7 +256,14 @@ module "portfolio_db" {
   project_id = var.project_id
   region     = var.region
   name       = "portfolio-db"
-  tier       = "db-f1-micro"
+
+  # db-g1-small since Four Years Out moved onto this instance (its database and
+  # user live in terraform/fouryearsout). Changing tier restarts the instance
+  # for a few minutes.
+  tier                   = "db-g1-small"
+  point_in_time_recovery = true
+  retained_backups       = 14
+  query_insights         = true
 }
 
 # Diamond Departures database + user
