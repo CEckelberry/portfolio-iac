@@ -116,7 +116,7 @@ resource "google_monitoring_alert_policy" "db_disk" {
 # The project-wide $50 budget in ../main.tf still applies to everything.
 resource "google_billing_budget" "fyo" {
   billing_account = var.billing_account
-  display_name    = "Four Years Out, $${var.monthly_budget_usd}/month"
+  display_name    = "Four Years Out, USD ${var.monthly_budget_usd}/month"
 
   budget_filter {
     projects = ["projects/${var.project_number}"]
