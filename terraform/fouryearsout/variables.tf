@@ -76,16 +76,10 @@ variable "api_memory" {
   default     = "1Gi"
 }
 
-variable "db_tier" {
+variable "db_instance" {
   type        = string
-  description = "db-f1-micro (~$9/mo), db-g1-small (~$26/mo), db-custom-1-3840 (~$50/mo, SLA-covered)"
-  default     = "db-g1-small"
-}
-
-variable "db_high_availability" {
-  type        = bool
-  description = "REGIONAL standby (doubles DB cost). Turn on once there are paying users."
-  default     = false
+  description = "Shared Cloud SQL instance (managed in ../main.tf) that holds the fouryearsout database"
+  default     = "portfolio-db"
 }
 
 variable "enable_valkey" {

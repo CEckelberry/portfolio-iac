@@ -1,6 +1,6 @@
 # Four Years Out (fouryearsout.org)
 
-GCP infrastructure for [CEckelberry/fouryearsout](https://github.com/CEckelberry/fouryearsout): SvelteKit web + Rust (Axum) API, Postgres for accounts, salary submissions, reviews and payments. Public college figures are an in-memory snapshot inside the API, so the database stays light.
+GCP infrastructure for [CEckelberry/fouryearsout](https://github.com/CEckelberry/fouryearsout): SvelteKit web + Rust (Axum) API, Postgres (database `fouryearsout` on the shared `portfolio-db` instance) for accounts, salary submissions, reviews and payments. Public college figures are an in-memory snapshot inside the API, so the database stays light.
 
 Same project, region (`us-west1`), state bucket, WIF pool and Artifact Registry repo as the rest of `portfolio-iac`. State prefix: `fouryearsout/state`.
 
@@ -15,13 +15,14 @@ visitor ─► fouryearsout.org (Cloud DNS, A ─► global IP)
              │  Google ID token (audience = API URL)
         ─► fyo-api  Cloud Run, private (only fyo-web can invoke), min 1, 1 GiB
              │  /cloudsql unix socket
-        ─► fouryearsout-db  Cloud SQL Postgres 18, Enterprise, PITR, 14 daily backups, Query Insights
+        ─► portfolio-db (shared Cloud SQL, Postgres 15, now db-g1-small with PITR, 14 backups, Query Insights)
+           database `fouryearsout`, user `fyo_api`
 ```
 
 | File | Resources |
 |---|---|
 | `main.tf` | APIs, service accounts, data bucket, app secrets, Cloud Run web + api, GitHub deployer (WIF) |
-| `database.tf` | Cloud SQL instance, `fouryearsout` database, `fyo_api` user, `fyo-database-url` secret |
+| `database.tf` | `fouryearsout` database + `fyo_api` user on the shared `portfolio-db`, `fyo-database-url` secret |
 | `edge.tf` | LB, CDN, cert, SSL policy, Cloud Armor, Cloud DNS zone + records, CAA |
 | `cache.tf` | Optional Memorystore for Valkey + VPC + Direct VPC egress (`enable_valkey`, off) |
 | `monitoring.tf` | Uptime check, alerts (down, 5xx, DB disk), $100 budget on `app=fouryearsout` |
@@ -34,12 +35,12 @@ Every resource carries `app=fouryearsout` (provider `default_labels`) so billing
 |---|---|
 | Load balancer forwarding rules | 18 |
 | Cloud Armor (policy + 5 rules) | 10 |
-| Cloud SQL `db-g1-small` + 10 GB SSD + backups | 28 |
+| Shared `portfolio-db`: f1-micro → g1-small (in `../main.tf`) | +17 |
 | Cloud Run min instances (web 1 + api 1, idle rate) | 23 |
 | DNS, secrets, logs, monitoring | ~2 |
-| **Total before traffic** | **~80** |
+| **Total before traffic** | **~70** |
 
-Dials: `web_min_instances`/`api_min_instances = 0` (−$23, adds cold starts), `db_tier = "db-f1-micro"` (−$17). Traffic adds CDN egress (~$0.08/GB), Armor ($0.75/M requests) and Cloud Run request time. Valkey adds ~$25. The project-wide $50 budget in `../main.tf` will alert once this is live; raise it or accept the emails.
+Dials: `web_min_instances`/`api_min_instances = 0` (−$23, adds cold starts), keeping `portfolio-db` on `db-f1-micro` (−$17). Traffic adds CDN egress (~$0.08/GB), Armor ($0.75/M requests) and Cloud Run request time. Valkey adds ~$25. The project-wide $50 budget in `../main.tf` will alert once this is live; raise it or accept the emails.
 
 ## First-time apply (local)
 
@@ -100,7 +101,8 @@ jobs:
 ## Deliberately left out (and when to add)
 
 - **Valkey**: flip `enable_valkey` when sessions/rate limits must be shared across many API instances, or the AI matcher needs a queue. Wiring (VPC, PSC policy, egress, `VALKEY_URL`) is already written.
-- **HA database**: `db_high_availability = true` once people pay (doubles DB cost).
+- **Own database instance**: once paying users or load justify it, move `fouryearsout` to a dedicated instance (Postgres 18, HA). `pg_dump`/restore or Database Migration Service; only `DATABASE_URL` changes for the app.
+- **Postgres 18 on the shared instance**: an in-place major upgrade is possible but also upgrades Diamond Departures and Bakeoff; the schema runs fine on 15.
 - **Staging**: none, matching the rest of this repo. Cloud Run revision tags (`--tag preview --no-traffic`) give per-PR preview URLs without new infra if wanted.
 - **Email DNS (SPF/DKIM/DMARC)**: add with whichever email provider sends magic links.
 - **DNSSEC**: the shared `dns-zone` module doesn't support it yet; Namecheap needs DS records too.

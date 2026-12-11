@@ -91,13 +91,13 @@ resource "google_monitoring_alert_policy" "lb_5xx" {
 
 resource "google_monitoring_alert_policy" "db_disk" {
   project      = var.project_id
-  display_name = "fouryearsout-db disk over 80%"
+  display_name = "portfolio-db disk over 80% (shared with Four Years Out)"
   combiner     = "OR"
 
   conditions {
     display_name = "Disk utilization > 80%"
     condition_threshold {
-      filter          = "metric.type=\"cloudsql.googleapis.com/database/disk/utilization\" AND resource.type=\"cloudsql_database\" AND resource.label.database_id=\"${var.project_id}:${google_sql_database_instance.main.name}\""
+      filter          = "metric.type=\"cloudsql.googleapis.com/database/disk/utilization\" AND resource.type=\"cloudsql_database\" AND resource.label.database_id=\"${var.project_id}:${data.google_sql_database_instance.shared.name}\""
       comparison      = "COMPARISON_GT"
       threshold_value = 0.8
       duration        = "900s"

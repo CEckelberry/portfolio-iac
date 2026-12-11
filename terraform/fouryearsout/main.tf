@@ -7,7 +7,7 @@
 #                                                           fyo-api (Rust, Cloud Run, private)
 #                                                              │ unix socket
 #                                                              ▼
-#                                                           fouryearsout-db (Cloud SQL Postgres 18)
+#                                                           portfolio-db (shared Cloud SQL), database fouryearsout
 
 locals {
   labels = {
@@ -145,7 +145,7 @@ module "api" {
   allow_unauthenticated     = false
   invoker_members           = ["serviceAccount:${google_service_account.web.email}"]
   startup_cpu_boost         = true
-  cloud_sql_connection_name = google_sql_database_instance.main.connection_name
+  cloud_sql_connection_name = data.google_sql_database_instance.shared.connection_name
 
   vpc_network    = var.enable_valkey ? google_compute_network.main[0].id : ""
   vpc_subnetwork = var.enable_valkey ? google_compute_subnetwork.run[0].id : ""

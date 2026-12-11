@@ -20,7 +20,7 @@ output "api_run_url" {
 
 output "db_connection_name" {
   description = "For cloud-sql-proxy and migrations"
-  value       = google_sql_database_instance.main.connection_name
+  value       = data.google_sql_database_instance.shared.connection_name
 }
 
 output "data_bucket" {
