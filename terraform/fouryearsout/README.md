@@ -62,7 +62,7 @@ Then:
 5. **App secrets** when ready: `printf '%s' "$KEY" | gcloud secrets versions add fyo-polar-access-token --data-file=-`, then add the name to `mounted_secrets` and apply. (Cloud Run refuses a revision that mounts an empty secret, which is why they're opt-in.)
 6. After a week of quiet Armor logs, set `waf_preview = false`.
 
-## What the app needs to do (CEckelberry/fouryearsout)
+## What the app needs (done in [fouryearsout#2](https://github.com/CEckelberry/fouryearsout/pull/2))
 
 1. **Call the API with an ID token.** In `web/src/lib/server/api.ts` and `inbox.ts`, when `API_AUDIENCE` is set, fetch
    `http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=$API_AUDIENCE` (header `Metadata-Flavor: Google`), cache it ~50 min, send `Authorization: Bearer <token>`. Locally `API_AUDIENCE` is unset and nothing changes.
