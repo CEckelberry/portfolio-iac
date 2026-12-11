@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars for local overrides (gitignored). All have defaults.
+
+# After the first CI deploy, pin real images:
+# web_image = "us-west1-docker.pkg.dev/exalted-kit-496514-s1/portfolio/fouryearsout/web:<git-sha>"
+# api_image = "us-west1-docker.pkg.dev/exalted-kit-496514-s1/portfolio/fouryearsout/api:<git-sha>"
+
+# Cheapest launch (about $40/month): cold starts allowed, tiny DB.
+# web_min_instances = 0
+# api_min_instances = 0
+# db_tier           = "db-f1-micro"
+
+# Once Polar / email / AI keys have values in Secret Manager:
+# mounted_secrets = ["fyo-polar-access-token", "fyo-polar-webhook-secret", "fyo-email-api-key", "fyo-session-secret", "fyo-anthropic-api-key"]
+
+# enable_valkey = true
+# waf_preview   = false

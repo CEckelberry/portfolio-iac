@@ -11,6 +11,7 @@ Terraform + GitHub Actions infrastructure for [cole-eckelberry.com](https://cole
 | Backend Bake-off | [`backend-bakeoff`](https://github.com/CEckelberry/backend-bakeoff) | GKE Autopilot (warm pods for fair benchmarking) |
 | Diamond Departures | [`diamond-departures`](https://github.com/CEckelberry/diamond-departures) | Cloud Run (Go SSE backend + SvelteKit) |
 | Terraplane | [`terraplane`](https://github.com/CEckelberry/terraplane) | Cloud Run (HCL parser is browser-side WASM, so the backend is thin) |
+| Four Years Out ([fouryearsout.org](https://fouryearsout.org)) | [`fouryearsout`](https://github.com/CEckelberry/fouryearsout) | Cloud Run behind global LB + Cloud CDN + Cloud Armor, dedicated Cloud SQL Postgres 18. Workspace: [`terraform/fouryearsout`](terraform/fouryearsout/README.md) |
 
 Plus shared resources: Cloud DNS zone (`cole-eckelberry.com`), Cloud SQL Postgres instance, Artifact Registry, Workload Identity Federation for each repo's GitHub Actions, Secret Manager, monitoring + uptime checks.
 

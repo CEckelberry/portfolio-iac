@@ -79,3 +79,47 @@ variable "cloud_sql_connection_name" {
   description = "Cloud SQL connection name for Auth Proxy (project:region:instance). Empty = no Cloud SQL."
   default     = ""
 }
+
+# ── Optional settings (defaults keep existing services unchanged) ────────────
+
+variable "ingress" {
+  type        = string
+  default     = null
+  description = "INGRESS_TRAFFIC_ALL | INGRESS_TRAFFIC_INTERNAL_ONLY | INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER. Null = provider default (ALL)."
+}
+
+variable "labels" {
+  type        = map(string)
+  default     = null
+  description = "Labels on the service and its revisions (used for billing breakdowns)"
+}
+
+variable "startup_cpu_boost" {
+  type        = bool
+  default     = null
+  description = "Give the container extra CPU while it starts (shorter cold starts)"
+}
+
+variable "invoker_members" {
+  type        = list(string)
+  default     = []
+  description = "Extra principals granted roles/run.invoker, e.g. serviceAccount:web@..."
+}
+
+variable "vpc_network" {
+  type        = string
+  default     = ""
+  description = "VPC network for Direct VPC egress (needs vpc_subnetwork)"
+}
+
+variable "vpc_subnetwork" {
+  type        = string
+  default     = ""
+  description = "Subnetwork for Direct VPC egress. Empty = no VPC egress."
+}
+
+variable "vpc_egress" {
+  type        = string
+  default     = "PRIVATE_RANGES_ONLY"
+  description = "PRIVATE_RANGES_ONLY or ALL_TRAFFIC"
+}

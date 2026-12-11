@@ -5,7 +5,13 @@ resource "google_cloud_run_v2_service" "this" {
 
   deletion_protection = false
 
+  # Optional (null = provider default, so existing services see no diff).
+  ingress = var.ingress
+  labels  = var.labels
+
   template {
+    labels = var.labels
+
     annotations = var.cloud_sql_connection_name != "" ? {
       "run.googleapis.com/cloudsql-instances" = var.cloud_sql_connection_name
     } : {}
@@ -18,7 +24,8 @@ resource "google_cloud_run_v2_service" "this" {
           cpu    = var.cpu
           memory = var.memory
         }
-        cpu_idle = true # only bill when serving requests
+        cpu_idle          = true # only bill when serving requests
+        startup_cpu_boost = var.startup_cpu_boost
       }
 
       dynamic "env" {
@@ -64,6 +71,18 @@ resource "google_cloud_run_v2_service" "this" {
       }
     }
 
+    # Direct VPC egress (only when a subnetwork is given), e.g. to reach Memorystore.
+    dynamic "vpc_access" {
+      for_each = var.vpc_subnetwork != "" ? [1] : []
+      content {
+        egress = var.vpc_egress
+        network_interfaces {
+          network    = var.vpc_network
+          subnetwork = var.vpc_subnetwork
+        }
+      }
+    }
+
     scaling {
       min_instance_count = var.min_instances
       max_instance_count = var.max_instances
@@ -87,4 +106,15 @@ resource "google_cloud_run_v2_service_iam_member" "public" {
   name     = google_cloud_run_v2_service.this.name
   role     = "roles/run.invoker"
   member   = "allUsers"
+}
+
+# Extra invokers (e.g. another service's SA calling a private service).
+resource "google_cloud_run_v2_service_iam_member" "invokers" {
+  for_each = toset(var.invoker_members)
+
+  project  = var.project_id
+  location = var.location
+  name     = google_cloud_run_v2_service.this.name
+  role     = "roles/run.invoker"
+  member   = each.value
 }
