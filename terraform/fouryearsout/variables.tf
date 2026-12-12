@@ -130,3 +130,58 @@ variable "mounted_secrets" {
   EOT
   default     = []
 }
+
+# ── App settings (api/src/accounts, pricing, reviews) ────────────────────────
+
+variable "mail_from" {
+  type        = string
+  description = "Sender for sign-in emails. Empty = app default (Four Years Out <hello@fouryearsout.org>)."
+  default     = ""
+}
+
+variable "mail_provider" {
+  type        = string
+  description = "log | resend | postmark. Empty = app picks whichever key is mounted."
+  default     = ""
+}
+
+variable "paywall" {
+  type        = string
+  description = "\"off\" opens everything (e.g. during beta). Empty = paywall on (app default)."
+  default     = ""
+}
+
+variable "founding_cap" {
+  type        = number
+  description = "Founding-member slots. Null = app default."
+  default     = null
+}
+
+variable "reviews_premoderate" {
+  type        = bool
+  description = "New reviews wait as pending until approved"
+  default     = false
+}
+
+variable "polar_server" {
+  type        = string
+  description = "sandbox while testing checkout; production when live"
+  default     = "sandbox"
+}
+
+variable "polar_products" {
+  type        = map(string)
+  description = "Polar product IDs: keys founding, yearly, lifetime. Payments stay off until founding is set."
+  default     = {}
+}
+
+variable "extra_dns_records" {
+  type = list(object({
+    name    = string # relative to the domain, "" for apex, e.g. "send" or "resend._domainkey"
+    type    = string
+    ttl     = optional(number, 3600)
+    rrdatas = list(string)
+  }))
+  description = "Records your mail provider asks for (Resend: MX + SPF TXT on send., DKIM TXT on resend._domainkey)."
+  default     = []
+}

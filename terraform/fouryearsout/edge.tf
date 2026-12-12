@@ -154,6 +154,19 @@ resource "google_compute_security_policy" "edge" {
     }
   }
 
+  # Payment webhooks: signed by Polar and verified by the API, so skip the WAF
+  # (JSON bodies can trip it) and the per-IP limit (retries come in bursts).
+  rule {
+    priority    = 900
+    action      = "allow"
+    description = "Polar webhooks"
+    match {
+      expr {
+        expression = "request.method == 'POST' && request.path.startsWith('/api/webhooks/')"
+      }
+    }
+  }
+
   rule {
     priority    = 1000
     action      = "deny(403)"
@@ -267,4 +280,26 @@ resource "google_dns_record_set" "caa" {
     "0 issue \"pki.goog\"",
     "0 issue \"letsencrypt.org\"",
   ]
+}
+
+# Start DMARC in monitor mode; tighten to quarantine once mail passes SPF/DKIM.
+resource "google_dns_record_set" "dmarc" {
+  project      = var.project_id
+  managed_zone = module.dns.zone_name
+  name         = "_dmarc.${var.domain}."
+  type         = "TXT"
+  ttl          = 3600
+  rrdatas      = ["\"v=DMARC1; p=none\""]
+}
+
+# Mail provider records (Resend / Postmark), from var.extra_dns_records.
+resource "google_dns_record_set" "extra" {
+  for_each = { for r in var.extra_dns_records : "${r.name}/${r.type}" => r }
+
+  project      = var.project_id
+  managed_zone = module.dns.zone_name
+  name         = each.value.name == "" ? "${var.domain}." : "${each.value.name}.${var.domain}."
+  type         = each.value.type
+  ttl          = each.value.ttl
+  rrdatas      = each.value.rrdatas
 }

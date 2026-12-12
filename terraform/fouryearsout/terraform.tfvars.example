@@ -8,8 +8,22 @@
 # web_min_instances = 0
 # api_min_instances = 0
 
-# Once Polar / email / AI keys have values in Secret Manager:
-# mounted_secrets = ["fyo-polar-access-token", "fyo-polar-webhook-secret", "fyo-email-api-key", "fyo-session-secret", "fyo-anthropic-api-key"]
+# Once these secrets have values in Secret Manager (fyo-hash-salt and fyo-database-url are automatic):
+# mounted_secrets = ["fyo-resend-api-key", "fyo-polar-access-token", "fyo-polar-webhook-secret"]
+
+# Payments (Polar): test in sandbox, then switch.
+# polar_server   = "production"
+# polar_products = { founding = "<id>", yearly = "<id>", lifetime = "<id>" }
+
+# Beta with everything open:
+# paywall = "off"
+
+# Resend domain records (copy from Resend ▸ Domains):
+# extra_dns_records = [
+#   { name = "send", type = "MX", rrdatas = ["10 feedback-smtp.us-east-1.amazonses.com."] },
+#   { name = "send", type = "TXT", rrdatas = ["\"v=spf1 include:amazonses.com ~all\""] },
+#   { name = "resend._domainkey", type = "TXT", rrdatas = ["\"p=MIGf...\""] },
+# ]
 
 # enable_valkey = true
 # waf_preview   = false

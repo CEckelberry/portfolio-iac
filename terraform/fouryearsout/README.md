@@ -62,6 +62,23 @@ Then:
 5. **App secrets** when ready: `printf '%s' "$KEY" | gcloud secrets versions add fyo-polar-access-token --data-file=-`, then add the name to `mounted_secrets` and apply. (Cloud Run refuses a revision that mounts an empty secret, which is why they're opt-in.)
 6. After a week of quiet Armor logs, set `waf_preview = false`.
 
+## API settings Terraform sets
+
+| Env var | Source |
+|---|---|
+| `DATABASE_URL` | secret `fyo-database-url`, generated |
+| `FYO_HASH_SALT` | secret `fyo-hash-salt`, generated (rotating it resets submission/review rate limits) |
+| `FYO_ENV=production`, `FYO_SITE_URL` | fixed |
+| `MAIL_FROM`, `FYO_MAIL_PROVIDER`, `FYO_PAYWALL`, `FYO_FOUNDING_CAP`, `FYO_REVIEWS_PREMODERATE` | variables, unset = app default |
+| `POLAR_SERVER` (default `sandbox`), `POLAR_PRODUCT_*` | `polar_server`, `polar_products` |
+| `RESEND_API_KEY` / `POSTMARK_SERVER_TOKEN`, `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET` | secrets you fill, then list in `mounted_secrets` |
+
+Polar's webhook URL is `https://fouryearsout.org/api/webhooks/polar` (the web forwards it to the private API). Cloud Armor lets POSTs to `/api/webhooks/` skip the WAF and rate limit; the API checks Polar's signature.
+
+Mail DNS: `_dmarc` starts at `p=none`. Add Resend's MX/SPF/DKIM records through `extra_dns_records`.
+
+Known limits: submission and review rate limits live in each API instance's memory, so with several instances they're looser. `enable_valkey` is the fix if abuse shows up.
+
 ## What the app needs (done in [fouryearsout#2](https://github.com/CEckelberry/fouryearsout/pull/2))
 
 1. **Call the API with an ID token.** In `web/src/lib/server/api.ts` and `inbox.ts`, when `API_AUDIENCE` is set, fetch

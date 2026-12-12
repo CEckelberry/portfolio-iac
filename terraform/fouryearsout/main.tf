@@ -36,12 +36,26 @@ locals {
   # Terraform creates the empty secret; values are added out of band:
   #   printf '%s' "$VALUE" | gcloud secrets versions add fyo-polar-access-token --data-file=-
   app_secrets = {
-    "fyo-polar-access-token"   = "POLAR_ACCESS_TOKEN"
-    "fyo-polar-webhook-secret" = "POLAR_WEBHOOK_SECRET"
-    "fyo-email-api-key"        = "EMAIL_API_KEY"
-    "fyo-session-secret"       = "SESSION_SECRET"
-    "fyo-anthropic-api-key"    = "ANTHROPIC_API_KEY"
+    "fyo-polar-access-token"    = "POLAR_ACCESS_TOKEN"    # api/src/accounts/payments.rs
+    "fyo-polar-webhook-secret"  = "POLAR_WEBHOOK_SECRET"  # Polar ▸ Settings ▸ Webhooks
+    "fyo-resend-api-key"        = "RESEND_API_KEY"        # magic-link email (mailer.rs)
+    "fyo-postmark-server-token" = "POSTMARK_SERVER_TOKEN" # alternative mail provider
   }
+
+  # Plain (non-secret) API settings. Empty values are dropped, so the app's defaults apply.
+  api_config = { for k, v in {
+    FYO_ENV                 = "production" # secure cookies, no dev sign-in links or dev checkout
+    FYO_SITE_URL            = local.origin # links in sign-in emails
+    MAIL_FROM               = var.mail_from
+    FYO_MAIL_PROVIDER       = var.mail_provider
+    FYO_PAYWALL             = var.paywall
+    FYO_FOUNDING_CAP        = var.founding_cap == null ? "" : tostring(var.founding_cap)
+    FYO_REVIEWS_PREMODERATE = var.reviews_premoderate ? "1" : ""
+    POLAR_SERVER            = var.polar_server
+    POLAR_PRODUCT_FOUNDING  = lookup(var.polar_products, "founding", "")
+    POLAR_PRODUCT_YEARLY    = lookup(var.polar_products, "yearly", "")
+    POLAR_PRODUCT_LIFETIME  = lookup(var.polar_products, "lifetime", "")
+  } : k => v if v != "" }
 }
 
 resource "google_project_service" "apis" {
@@ -123,6 +137,36 @@ resource "google_secret_manager_secret_iam_member" "api_app" {
   member    = "serviceAccount:${google_service_account.api.email}"
 }
 
+# Salt for the hashed IP / session keys on salary submissions and reviews.
+# Generated once; rotating it resets per-network rate limits and duplicate checks.
+resource "random_password" "hash_salt" {
+  length  = 48
+  special = false
+}
+
+resource "google_secret_manager_secret" "hash_salt" {
+  project   = var.project_id
+  secret_id = "fyo-hash-salt"
+
+  replication {
+    auto {}
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_secret_manager_secret_version" "hash_salt" {
+  secret      = google_secret_manager_secret.hash_salt.id
+  secret_data = random_password.hash_salt.result
+}
+
+resource "google_secret_manager_secret_iam_member" "api_hash_salt" {
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.hash_salt.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.api.email}"
+}
+
 # ── Cloud Run: API (Rust / Axum), private ────────────────────────────────────
 # No public invoker. Only fyo-web may call it, with a Google ID token
 # (audience = the API's run.app URL). Public data never leaves except
@@ -150,9 +194,8 @@ module "api" {
   vpc_network    = var.enable_valkey ? google_compute_network.main[0].id : ""
   vpc_subnetwork = var.enable_valkey ? google_compute_subnetwork.run[0].id : ""
 
-  env_vars = merge({
+  env_vars = merge(local.api_config, {
     RUST_LOG             = "info"
-    PUBLIC_ORIGIN        = local.origin
     FYO_DATA_BUCKET      = google_storage_bucket.data.name
     GOOGLE_CLOUD_PROJECT = var.project_id
     }, var.enable_valkey ? {
@@ -161,7 +204,8 @@ module "api" {
 
   secret_env_vars = merge(
     {
-      DATABASE_URL = { secret = google_secret_manager_secret.database_url.secret_id, version = "latest" }
+      DATABASE_URL  = { secret = google_secret_manager_secret.database_url.secret_id, version = "latest" }
+      FYO_HASH_SALT = { secret = google_secret_manager_secret.hash_salt.secret_id, version = "latest" }
     },
     { for name in var.mounted_secrets : local.app_secrets[name] => { secret = google_secret_manager_secret.app[name].secret_id, version = "latest" } },
   )
@@ -170,6 +214,8 @@ module "api" {
     google_project_service.apis,
     google_secret_manager_secret_version.database_url,
     google_secret_manager_secret_iam_member.api_database_url,
+    google_secret_manager_secret_version.hash_salt,
+    google_secret_manager_secret_iam_member.api_hash_salt,
   ]
 }
 

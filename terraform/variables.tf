@@ -49,11 +49,12 @@ variable "api_cname_target" {
   default     = ""
 }
 
-variable "dd_db_password" {
-  type        = string
-  sensitive   = true
-  description = "Password for the 'dd' Postgres user in the diamond_departures database"
-}
+# Diamond Departures paused (see main.tf):
+# variable "dd_db_password" {
+#   type        = string
+#   sensitive   = true
+#   description = "Password for the 'dd' Postgres user in the diamond_departures database"
+# }
 
 variable "bakeoff_db_password" {
   type        = string
