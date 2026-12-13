@@ -31,6 +31,14 @@ resource "google_sql_database_instance" "this" {
       }
     }
 
+    dynamic "database_flags" {
+      for_each = var.database_flags
+      content {
+        name  = database_flags.key
+        value = database_flags.value
+      }
+    }
+
     dynamic "insights_config" {
       for_each = var.query_insights ? [1] : []
       content {

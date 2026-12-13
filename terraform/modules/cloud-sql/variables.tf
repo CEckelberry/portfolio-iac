@@ -39,3 +39,9 @@ variable "query_insights" {
   description = "Query Insights (slow query tracking). Free."
   default     = false
 }
+
+variable "database_flags" {
+  type        = map(string)
+  description = "Postgres flags, e.g. { max_connections = \"200\" }"
+  default     = {}
+}

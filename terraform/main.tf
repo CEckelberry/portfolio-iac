@@ -264,6 +264,11 @@ module "portfolio_db" {
   point_in_time_recovery = true
   retained_backups       = 14
   query_insights         = true
+
+  # Was set by hand on the instance; keep it so the apply doesn't drop it.
+  database_flags = {
+    max_connections = "200"
+  }
 }
 
 # Diamond Departures: PAUSED (Cole, 2026-12-12; not actively developed).
