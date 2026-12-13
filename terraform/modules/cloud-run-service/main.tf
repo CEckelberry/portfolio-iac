@@ -95,6 +95,20 @@ resource "google_cloud_run_v2_service" "this" {
     type    = "TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST"
     percent = 100
   }
+
+  # Each app's CI deploys new images with `gcloud run deploy`, which also stamps
+  # client info and revision labels. Terraform sets the first image and owns
+  # everything else; without this, every apply rolled services back to the
+  # Terraform image tag (e.g. :latest).
+  lifecycle {
+    ignore_changes = [
+      template[0].containers[0].image,
+      template[0].labels,
+      client,
+      client_version,
+      scaling,
+    ]
+  }
 }
 
 # Allow unauthenticated public traffic (portfolio site is public).
