@@ -59,5 +59,6 @@ variable "api_cname_target" {
 variable "bakeoff_db_password" {
   type        = string
   sensitive   = true
-  description = "Password for the 'bakeoff' Postgres user in the bakeoff database"
+  default     = null
+  description = "Only needed if the 'bakeoff' Postgres user is ever re-created. Ignored after that (see main.tf)."
 }

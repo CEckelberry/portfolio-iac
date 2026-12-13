@@ -311,4 +311,11 @@ resource "google_sql_user" "bakeoff" {
   instance = module.portfolio_db.instance_name
   name     = "bakeoff"
   password = var.bakeoff_db_password
+
+  # The password is managed out of band (repo rule: secrets never in Terraform).
+  # Terraform keeps owning the user but never reads or resets its password, so
+  # plans don't need it. Change it with: gcloud sql users set-password bakeoff ...
+  lifecycle {
+    ignore_changes = [password]
+  }
 }
