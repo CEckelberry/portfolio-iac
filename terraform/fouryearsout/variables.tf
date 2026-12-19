@@ -185,3 +185,20 @@ variable "extra_dns_records" {
   description = "Records your mail provider asks for (Resend: MX + SPF TXT on send., DKIM TXT on resend._domainkey)."
   default     = []
 }
+
+variable "sign_in_providers" {
+  type        = list(string)
+  description = "Social sign-in providers to mount secrets for: google, linkedin, apple. Add one only after all its fyo-<provider>-* secrets exist and fyo-api can read them."
+  default     = ["google"]
+
+  validation {
+    condition     = alltrue([for p in var.sign_in_providers : contains(["google", "linkedin", "apple"], p)])
+    error_message = "sign_in_providers can only contain google, linkedin, apple."
+  }
+}
+
+variable "admin_emails" {
+  type        = list(string)
+  description = "Emails allowed into /admin (FYO_ADMIN_EMAILS). Empty = nobody."
+  default     = []
+}
