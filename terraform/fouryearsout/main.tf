@@ -55,6 +55,7 @@ locals {
     POLAR_PRODUCT_FOUNDING  = lookup(var.polar_products, "founding", "")
     POLAR_PRODUCT_YEARLY    = lookup(var.polar_products, "yearly", "")
     POLAR_PRODUCT_LIFETIME  = lookup(var.polar_products, "lifetime", "")
+    FYO_ADMIN_EMAILS        = join(",", var.admin_emails) # /admin allow list; empty = no admins
   } : k => v if v != "" }
 }
 
@@ -208,6 +209,7 @@ module "api" {
       FYO_HASH_SALT = { secret = google_secret_manager_secret.hash_salt.secret_id, version = "latest" }
     },
     { for name in var.mounted_secrets : local.app_secrets[name] => { secret = google_secret_manager_secret.app[name].secret_id, version = "latest" } },
+    { for env, _ in local.sign_in_env : env => { secret = data.google_secret_manager_secret.sign_in[env].secret_id, version = "latest" } },
   )
 
   depends_on = [
