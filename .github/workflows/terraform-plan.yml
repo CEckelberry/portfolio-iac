@@ -14,13 +14,18 @@ permissions:
 
 env:
   TF_VERSION: "1.9.8"
-  WORKING_DIR: terraform
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   plan:
-    name: terraform plan
+    name: terraform plan (${{ matrix.dir }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Root workspace plus app workspaces that CI should plan.
+        # App workspaces are applied locally (see their README), not by terraform-apply.yml.
+        dir: [terraform, terraform/fouryearsout]
 
     steps:
       - uses: actions/checkout@v5
@@ -37,16 +42,16 @@ jobs:
           terraform_version: ${{ env.TF_VERSION }}
 
       - name: terraform init
-        working-directory: ${{ env.WORKING_DIR }}
+        working-directory: ${{ matrix.dir }}
         run: terraform init -input=false
 
       - name: terraform validate
-        working-directory: ${{ env.WORKING_DIR }}
+        working-directory: ${{ matrix.dir }}
         run: terraform validate
 
       - name: terraform plan
         id: plan
-        working-directory: ${{ env.WORKING_DIR }}
+        working-directory: ${{ matrix.dir }}
         run: |
           terraform plan -no-color -input=false -out=tfplan 2>&1 | tee plan.txt
           echo "exitcode=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
@@ -58,9 +63,9 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            const plan = fs.readFileSync('${{ env.WORKING_DIR }}/plan.txt', 'utf8');
+            const plan = fs.readFileSync('${{ matrix.dir }}/plan.txt', 'utf8');
             const maxLen = 65000;
-            const body = `## Terraform Plan\n\`\`\`\n${plan.slice(0, maxLen)}${plan.length > maxLen ? '\n... (truncated)' : ''}\n\`\`\``;
+            const body = `## Terraform Plan: \`${{ matrix.dir }}\`\n\`\`\`\n${plan.slice(0, maxLen)}${plan.length > maxLen ? '\n... (truncated)' : ''}\n\`\`\``;
             github.rest.issues.createComment({
               issue_number: context.issue.number,
               owner: context.repo.owner,

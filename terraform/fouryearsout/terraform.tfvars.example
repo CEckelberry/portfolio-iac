@@ -1,0 +1,29 @@
+# Copy to terraform.tfvars for local overrides (gitignored). All have defaults.
+
+# After the first CI deploy, pin real images:
+# web_image = "us-west1-docker.pkg.dev/exalted-kit-496514-s1/portfolio/fouryearsout/web:<git-sha>"
+# api_image = "us-west1-docker.pkg.dev/exalted-kit-496514-s1/portfolio/fouryearsout/api:<git-sha>"
+
+# Cheaper launch: cold starts allowed (about -$23/month).
+# web_min_instances = 0
+# api_min_instances = 0
+
+# Once these secrets have values in Secret Manager (fyo-hash-salt and fyo-database-url are automatic):
+# mounted_secrets = ["fyo-resend-api-key", "fyo-polar-access-token", "fyo-polar-webhook-secret"]
+
+# Payments (Polar): test in sandbox, then switch.
+# polar_server   = "production"
+# polar_products = { founding = "<id>", yearly = "<id>", lifetime = "<id>" }
+
+# Beta with everything open:
+# paywall = "off"
+
+# Resend domain records (copy from Resend ▸ Domains):
+# extra_dns_records = [
+#   { name = "send", type = "MX", rrdatas = ["10 feedback-smtp.us-east-1.amazonses.com."] },
+#   { name = "send", type = "TXT", rrdatas = ["\"v=spf1 include:amazonses.com ~all\""] },
+#   { name = "resend._domainkey", type = "TXT", rrdatas = ["\"p=MIGf...\""] },
+# ]
+
+# enable_valkey = true
+# waf_preview   = false

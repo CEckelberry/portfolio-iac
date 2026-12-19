@@ -9,8 +9,9 @@ Terraform + GitHub Actions infrastructure for [cole-eckelberry.com](https://cole
 | Portfolio site (SvelteKit + Go API) | [`cole-resume-website`](https://github.com/CEckelberry/cole-resume-website) | Cloud Run + Cloud CDN |
 | Linux Lessons from Hell | [`linux-lessons-from-hell`](https://github.com/CEckelberry/linux-lessons-from-hell) | Cloud Run (per-session container PTY proxy) |
 | Backend Bake-off | [`backend-bakeoff`](https://github.com/CEckelberry/backend-bakeoff) | GKE Autopilot (warm pods for fair benchmarking) |
-| Diamond Departures | [`diamond-departures`](https://github.com/CEckelberry/diamond-departures) | Cloud Run (Go SSE backend + SvelteKit) |
+| Diamond Departures (**paused** 2026-12-12) | [`diamond-departures`](https://github.com/CEckelberry/diamond-departures) | Cloud Run (Go SSE backend + SvelteKit). Terraform commented out, resources left running; see `terraform/diamond-departures/paused.tf` |
 | Terraplane | [`terraplane`](https://github.com/CEckelberry/terraplane) | Cloud Run (HCL parser is browser-side WASM, so the backend is thin) |
+| Four Years Out ([fouryearsout.org](https://fouryearsout.org)) | [`fouryearsout`](https://github.com/CEckelberry/fouryearsout) | Cloud Run behind global LB + Cloud CDN + Cloud Armor, dedicated Cloud SQL Postgres 18. Workspace: [`terraform/fouryearsout`](terraform/fouryearsout/README.md) |
 
 Plus shared resources: Cloud DNS zone (`cole-eckelberry.com`), Cloud SQL Postgres instance, Artifact Registry, Workload Identity Federation for each repo's GitHub Actions, Secret Manager, monitoring + uptime checks.
 

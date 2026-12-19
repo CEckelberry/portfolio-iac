@@ -256,22 +256,53 @@ module "portfolio_db" {
   project_id = var.project_id
   region     = var.region
   name       = "portfolio-db"
-  tier       = "db-f1-micro"
+
+  # db-g1-small since Four Years Out moved onto this instance (its database and
+  # user live in terraform/fouryearsout). Changing tier restarts the instance
+  # for a few minutes.
+  tier                   = "db-g1-small"
+  point_in_time_recovery = true
+  retained_backups       = 14
+  query_insights         = true
+
+  # Was set by hand on the instance; keep it so the apply doesn't drop it.
+  database_flags = {
+    max_connections = "200"
+  }
 }
 
-# Diamond Departures database + user
-resource "google_sql_database" "diamond_departures" {
-  project  = var.project_id
-  instance = module.portfolio_db.instance_name
-  name     = "diamond_departures"
+# Diamond Departures: PAUSED (Cole, 2026-12-12; not actively developed).
+# Terraform stops managing its database and user, but they are NOT deleted:
+# the data stays on portfolio-db. To resume, delete the `removed` blocks,
+# uncomment the resources and `dd_db_password`, then import:
+#   terraform import google_sql_database.diamond_departures projects/exalted-kit-496514-s1/instances/portfolio-db/databases/diamond_departures
+#   terraform import google_sql_user.diamond_departures exalted-kit-496514-s1/portfolio-db/dd
+removed {
+  from = google_sql_database.diamond_departures
+  lifecycle {
+    destroy = false
+  }
 }
 
-resource "google_sql_user" "diamond_departures" {
-  project  = var.project_id
-  instance = module.portfolio_db.instance_name
-  name     = "dd"
-  password = var.dd_db_password
+removed {
+  from = google_sql_user.diamond_departures
+  lifecycle {
+    destroy = false
+  }
 }
+
+# resource "google_sql_database" "diamond_departures" {
+#   project  = var.project_id
+#   instance = module.portfolio_db.instance_name
+#   name     = "diamond_departures"
+# }
+#
+# resource "google_sql_user" "diamond_departures" {
+#   project  = var.project_id
+#   instance = module.portfolio_db.instance_name
+#   name     = "dd"
+#   password = var.dd_db_password
+# }
 
 # Backend Bakeoff database + user (stub — wired up in the bakeoff workspace)
 resource "google_sql_database" "bakeoff" {
@@ -285,4 +316,11 @@ resource "google_sql_user" "bakeoff" {
   instance = module.portfolio_db.instance_name
   name     = "bakeoff"
   password = var.bakeoff_db_password
+
+  # The password is managed out of band (repo rule: secrets never in Terraform).
+  # Terraform keeps owning the user but never reads or resets its password, so
+  # plans don't need it. Change it with: gcloud sql users set-password bakeoff ...
+  lifecycle {
+    ignore_changes = [password]
+  }
 }
