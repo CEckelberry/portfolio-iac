@@ -12,9 +12,18 @@ resource "google_cloud_run_v2_service" "this" {
   template {
     labels = var.labels
 
-    annotations = var.cloud_sql_connection_name != "" ? {
-      "run.googleapis.com/cloudsql-instances" = var.cloud_sql_connection_name
-    } : {}
+    # Cloud SQL socket at /cloudsql/<connection name>. Cloud Run v2 wants this as a
+    # volume (the old run.googleapis.com/cloudsql-instances annotation is v1 only);
+    # the annotation form showed up in every plan as "remove the /cloudsql mount".
+    dynamic "volumes" {
+      for_each = var.cloud_sql_connection_name != "" ? [1] : []
+      content {
+        name = "cloudsql"
+        cloud_sql_instance {
+          instances = [var.cloud_sql_connection_name]
+        }
+      }
+    }
 
     containers {
       image = var.image
@@ -46,6 +55,14 @@ resource "google_cloud_run_v2_service" "this" {
               version = env.value.version
             }
           }
+        }
+      }
+
+      dynamic "volume_mounts" {
+        for_each = var.cloud_sql_connection_name != "" ? [1] : []
+        content {
+          name       = "cloudsql"
+          mount_path = "/cloudsql"
         }
       }
 
