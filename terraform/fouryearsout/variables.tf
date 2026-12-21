@@ -189,7 +189,7 @@ variable "extra_dns_records" {
 variable "sign_in_providers" {
   type        = list(string)
   description = "Social sign-in providers to mount secrets for: google, linkedin, apple. Add one only after all its fyo-<provider>-* secrets exist and fyo-api can read them."
-  default     = ["google", "linkedin"]
+  default     = ["google", "linkedin", "apple"]
 
   validation {
     condition     = alltrue([for p in var.sign_in_providers : contains(["google", "linkedin", "apple"], p)])
